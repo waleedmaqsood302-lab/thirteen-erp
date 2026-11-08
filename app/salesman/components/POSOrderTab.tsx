@@ -150,7 +150,7 @@ export default function POSOrderTab({
                 setShowSuggestions(true);
               }} 
               required 
-              placeholder="e.g. Fitness Empire" 
+              placeholder="e.g. Thirteen Cleaning Solutions" 
               style={{ width: '100%', minHeight: '44px', padding: '10px 14px', borderRadius: '12px', border: `1px solid ${borderColor}`, backgroundColor: inputBg, color: textColor, fontSize: '14px', boxSizing: 'border-box' }} 
             />
             {filteredCustomers.length > 0 && (
