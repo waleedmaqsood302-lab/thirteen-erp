@@ -1,0 +1,130 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  SALESMAN
+}
+
+enum OrderStatus {
+  PENDING
+  DISPATCHED
+  DELIVERED
+  CANCELLED
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String   
+  phone     String?
+  role      Role     @default(SALESMAN)
+  orders    Order[]  @relation("SalesmanOrders")
+  createdAt DateTime @default(now())
+}
+
+model Product {
+  id              String      @id @default(cuid())
+  name            String
+  category        String      @default("Cleaning Products")
+  size            String      @default("2.75L")
+  price           Decimal     @db.Decimal(10, 2)       
+  cost            Decimal     @db.Decimal(10, 2)       
+  stock           Int         @default(0)
+  minStock        Int         @default(5)
+  lastAddedQty    Int         @default(0)  
+  lastRestockedAt DateTime?   
+  orderItems      OrderItem[]
+  createdAt       DateTime    @default(now())
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderNo         String      @unique 
+  customerName    String
+  contact         String
+  subtotal        Decimal     @db.Decimal(10, 2)
+  discount        Decimal     @default(0) @db.Decimal(10, 2)
+  total           Decimal     @db.Decimal(10, 2)       
+  paid            Decimal     @default(0) @db.Decimal(10, 2)  
+  balanceDue      Decimal     @default(0) @db.Decimal(10, 2)  
+  paymentMethod   String      @default("Cash") 
+  receiptUrl      String?     // 👈 ADDED: Online payment screenshot / receipt image URL for tax records
+  status          OrderStatus @default(PENDING)
+  
+  salesmanId    String
+  salesman      User        @relation("SalesmanOrders", fields: [salesmanId], references: [id], onDelete: Restrict)
+  
+  items         OrderItem[]
+  payments      Payment[]   @relation("OrderPayments")
+  createdAt     DateTime    @default(now())
+
+  @@index([salesmanId])
+  @@index([createdAt])
+}
+
+model Payment {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation("OrderPayments", fields: [orderId], references: [id], onDelete: Cascade)
+  amount    Decimal  @db.Decimal(10, 2)
+  method    String   
+  txId      String?  // Transaction ID for digital/bank payments (normalised: no spaces, upper-case)
+  accountNo String?  // Sender account / mobile number (or its last digits)
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([txId])
+}
+
+model OrderItem {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict) 
+  
+  qty       Int
+  price     Decimal  @db.Decimal(10, 2)
+  cost      Decimal  @db.Decimal(10, 2)
+
+  @@index([orderId])
+}
+
+model Expense {
+  id         String   @id @default(cuid())
+  category   String   @default("Raw Materials")
+  desc       String   @default("")
+  amount     Decimal  @db.Decimal(10, 2)
+  receiptUrl String?  // 👈 ADDED: Vendor bill / physical receipt image or PDF URL for purchasing records
+  date       DateTime @default(now())
+}
+
+model LoginAttempt {
+  key         String    @id
+  attempts    Int       @default(0)
+  lockedUntil DateTime?
+  updatedAt   DateTime  @updatedAt
+}
+
+// Who changed what (payments, status, edits, deletes). No foreign key on purpose: entries must survive order deletion.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actor     String   // "ADMIN" or "SALESMAN:<userId>"
+  action    String   // e.g. payment.add, payment.reduce, order.delete
+  orderId   String?
+  orderNo   String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
+}
