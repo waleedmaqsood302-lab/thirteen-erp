@@ -5,6 +5,16 @@ import { ToastProvider } from './components/Toast';
 export const metadata: Metadata = {
   title: 'Thirteen ERP & POS',
   description: 'Commercial Cleaning Solutions Management System',
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: {
+      index: false,
+      follow: false,
+      noimageindex: true,
+    },
+  },
   appleWebApp: { capable: true, title: 'Thirteen', statusBarStyle: 'black-translucent' },
   icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
 };
