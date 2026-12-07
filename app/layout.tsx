@@ -15,6 +15,9 @@ export const metadata: Metadata = {
       noimageindex: true,
     },
   },
+  other: {
+    'msvalidate.01': 'FBF45E2EF1883202BA3D6E752E57E2B7',
+  },
   appleWebApp: { capable: true, title: 'Thirteen', statusBarStyle: 'black-translucent' },
   icons: { icon: '/icon-192.png', apple: '/icon-192.png' },
 };
